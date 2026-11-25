@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum EmailStatus {
+  SCHEDULED
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model User {
+  id              String   @id @default(cuid())
+  googleId        String   @unique
+  email           String   @unique
+  name            String
+  avatar          String?
+  slackWebhookUrl String?  @db.Text
+  createdAt       DateTime @default(now())
+
+  senders Sender[]
+  emails  Email[]
+}
+
+model Sender {
+  id       String @id @default(cuid())
+  userId   String
+  email    String
+  smtpHost String
+  smtpPort Int
+  smtpUser String
+  smtpPass String
+
+  user   User    @relation(fields: [userId], references: [id])
+  emails Email[]
+
+  @@unique([userId, email])
+}
+
+model Email {
+  id          String      @id @default(cuid())
+  userId      String
+  senderId    String
+  toEmail     String
+  subject     String
+  body        String      @db.Text
+  scheduledAt DateTime
+  sentAt      DateTime?
+  status      EmailStatus @default(SCHEDULED)
+  error       String?     @db.Text
+  attempts    Int         @default(0)
+  hourlyLimit Int?
+  createdAt   DateTime    @default(now())
+
+  user   User   @relation(fields: [userId], references: [id])
+  sender Sender @relation(fields: [senderId], references: [id])
+
+  @@index([userId, status, scheduledAt])
+}
