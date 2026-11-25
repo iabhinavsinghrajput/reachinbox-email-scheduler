@@ -2,7 +2,7 @@
 
 A full-stack email job scheduler. Schedule emails from a dashboard or the API, and they are sent at the right time using **BullMQ + Redis** delayed jobs (no cron anywhere), through fake SMTP (**Ethereal**).
 
-
+**Demo video:** `https://drive.google.com/file/d/1wtOFhi6eY0-rbSXfm1xlCH5V-hFY8LAl/view`
 
 ## Tech stack
 
