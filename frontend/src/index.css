@@ -1,1 +1,16 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-pixel: "Silkscreen", "Courier New", monospace;
+  --color-brand: #00a63e;
+  --color-brand-dark: #008f35;
+  --color-brand-soft: #e3f4ea;
+  --color-surface: #f4f5f4;
+  --color-badge-orange-bg: #fde5c8;
+  --color-badge-orange-text: #c2410c;
+}
+
+body {
+  @apply bg-white font-sans text-gray-900 antialiased;
+}

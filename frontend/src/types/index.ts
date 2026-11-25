@@ -5,6 +5,7 @@ export interface User {
   name: string;
   email: string;
   avatar: string | null;
+  slackConnected: boolean;
 }
 
 export interface Sender {
@@ -22,7 +23,15 @@ export interface Email {
   status: EmailStatus;
   error: string | null;
   attempts: number;
+  previewUrl: string | null;
+  attachmentGroupId: string | null;
   sender: { email: string };
+}
+
+export interface Attachment {
+  name: string;
+  type: string;
+  data: string; // base64
 }
 
 export interface ScheduleInput {
@@ -33,4 +42,5 @@ export interface ScheduleInput {
   startTime: string;
   delayBetweenSeconds: number;
   hourlyLimit: number;
+  attachments?: Attachment[];
 }

@@ -55,10 +55,24 @@ model Email {
   error       String?     @db.Text
   attempts    Int         @default(0)
   hourlyLimit Int?
+  previewUrl  String?     @db.Text
   createdAt   DateTime    @default(now())
 
-  user   User   @relation(fields: [userId], references: [id])
-  sender Sender @relation(fields: [senderId], references: [id])
+  attachmentGroupId String?
+
+  user            User             @relation(fields: [userId], references: [id])
+  sender          Sender           @relation(fields: [senderId], references: [id])
+  attachmentGroup AttachmentGroup? @relation(fields: [attachmentGroupId], references: [id])
 
   @@index([userId, status, scheduledAt])
+}
+
+// Ek schedule ki attachments ek hi baar save hoti hain (har recipient ke liye copy nahi)
+// files: [{ name, type, data(base64) }]
+model AttachmentGroup {
+  id        String   @id @default(cuid())
+  files     Json
+  createdAt DateTime @default(now())
+
+  emails Email[]
 }

@@ -50,7 +50,7 @@ const worker = new Worker(
 
     const email = await prisma.email.findUnique({
       where: { id: emailId },
-      include: { sender: true },
+      include: { sender: true, attachmentGroup: true },
     });
 
     if (!email || email.status !== "SCHEDULED") {
@@ -120,21 +120,31 @@ const worker = new Worker(
         auth: { user: email.sender.smtpUser, pass: email.sender.smtpPass },
       });
 
+      const files = (email.attachmentGroup?.files ?? []) as unknown as { name: string; type: string; data: string }[];
+
       const info = await transporter.sendMail({
         from: email.sender.email,
         to: email.toEmail,
         subject: email.subject,
         text: email.body,
+        attachments: files.map((f) => ({
+          filename: f.name,
+          content: Buffer.from(f.data, "base64"),
+          contentType: f.type || undefined,
+        })),
       });
+
+      // Ethereal ka preview link save karte hain, taaki dashboard se kholi ja sake
+      const previewUrl = nodemailer.getTestMessageUrl(info) || null;
 
       await prisma.email.update({
         where: { id: emailId },
-        data: { status: "SENT", sentAt: new Date() },
+        data: { status: "SENT", sentAt: new Date(), previewUrl },
       });
       await indexEmail(emailId);
 
       console.log(`[${new Date().toISOString()}] Sent ${emailId} (${count}/${limit} this hour)`);
-      console.log("Preview URL:", nodemailer.getTestMessageUrl(info));
+      console.log("Preview URL:", previewUrl);
     } catch (err) {
       const attemptsUsed = email.attempts + 1; // claim ne attempts 1 badhaya tha
 

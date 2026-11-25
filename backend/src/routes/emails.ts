@@ -15,7 +15,20 @@ const scheduleSchema = z.object({
   startTime: z.string().datetime(), // ISO format, jaise 2026-11-24T18:30:00.000Z
   delayBetweenSeconds: z.number().int().min(0).default(0),
   hourlyLimit: z.number().int().min(1).optional(),
+  attachments: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(255),
+        type: z.string().max(100),
+        data: z.string().min(1), // base64
+      })
+    )
+    .max(5)
+    .optional(),
 });
+
+// base64 string ka asli size (bytes) ~ length * 3/4
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 const statusSchema = z.enum(["SCHEDULED", "PROCESSING", "SENT", "FAILED"]);
 
@@ -27,8 +40,14 @@ emailsRouter.post("/schedule", async (req: AuthedRequest, res) => {
     return;
   }
 
-  const { senderId, subject, body, recipients, startTime, delayBetweenSeconds, hourlyLimit } =
+  const { senderId, subject, body, recipients, startTime, delayBetweenSeconds, hourlyLimit, attachments } =
     parsed.data;
+
+  const totalBytes = (attachments ?? []).reduce((sum, a) => sum + (a.data.length * 3) / 4, 0);
+  if (totalBytes > MAX_ATTACHMENT_BYTES) {
+    res.status(400).json({ error: "Attachments total 5MB se zyada nahi ho sakte" });
+    return;
+  }
 
   const sender = await prisma.sender.findFirst({
     where: { id: senderId, userId: req.userId! },
@@ -37,6 +56,12 @@ emailsRouter.post("/schedule", async (req: AuthedRequest, res) => {
     res.status(404).json({ error: "Sender not found" });
     return;
   }
+
+  // Attachments ek baar save, saare emails us group ko point karte hain
+  const group =
+    attachments && attachments.length > 0
+      ? await prisma.attachmentGroup.create({ data: { files: attachments } })
+      : null;
 
   const start = new Date(startTime).getTime();
   const created = [];
@@ -54,6 +79,7 @@ emailsRouter.post("/schedule", async (req: AuthedRequest, res) => {
         body,
         scheduledAt,
         hourlyLimit,
+        attachmentGroupId: group?.id ?? null,
       },
     });
 
